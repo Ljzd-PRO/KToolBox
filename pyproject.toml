@@ -1,6 +1,6 @@
 [project]
 name = "ktoolbox"
-version = "v1.1.0-beta.1"
+version = "v1.1.0"
 description = "An asynchronous CLI and typed Python client for downloading public Pawchive posts"
 authors = [{ name = "Ljzd-PRO", email = "me@ljzd.link" }]
 readme = "README.md"
@@ -28,7 +28,7 @@ keywords = ["pawchive", "cli-app", "downloader", "asyncio", "pydantic", "os-inde
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Topic :: Terminals",
 ]
 
