@@ -17,8 +17,19 @@ from ktoolbox.cli_app import run_cli
 from ktoolbox.configuration import config
 from ktoolbox.downloader import Downloader
 from ktoolbox.downloader.missing_files import MissingFileHistory
+from ktoolbox.failures import classify_failure
 
 FILE_ROOT = "https://file.pawchive.pw/data/fixture/"
+
+
+@pytest.fixture(autouse=True)
+def reveal_original_warning(monkeypatch):
+    def classify(error, **kwargs):
+        if isinstance(error, Warning):
+            raise error
+        return classify_failure(error, **kwargs)
+
+    monkeypatch.setattr("ktoolbox.sync.classify_failure", classify)
 
 
 @respx.mock
