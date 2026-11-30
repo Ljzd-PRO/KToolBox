@@ -34,7 +34,7 @@ tenacity = ">=8.2.3,<10.0.0"
 httpx = {version=">=0.24.1,<0.29.0", extras=["socks"]}
 fire = ">=0.5,<0.8"
 tqdm = "^4.66.1"
-loguru = "^0.7.2"
+loguru = "^0.8.0"
 aiofiles = "^23.2.1"
 pathvalidate = "^3.2.0"
 settings-doc = "^4.3.1"
