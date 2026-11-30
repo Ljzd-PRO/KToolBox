@@ -15,7 +15,7 @@ inputs:
     required: false
     default: "true"
   poetry-install-arguments:
-    description: Arguments passed to poetry install
+    description: Arguments passed to poetry sync
     required: false
     default: "--with test,docs,dev --extras urwid --extras webui"
   install-event-loop:
@@ -38,13 +38,22 @@ runs:
 
     - name: Install project dependencies
       if: inputs.install-project == 'true' && inputs.install-event-loop != 'true'
-      run: poetry install ${{ inputs.poetry-install-arguments }}
+      # The Poetry cache restores full virtualenvs, potentially from jobs with different extras.
+      run: poetry sync ${{ inputs.poetry-install-arguments }}
+      shell: bash
+
+    - name: Verify no optimized event loop was installed
+      if: inputs.install-project == 'true' && inputs.install-event-loop != 'true'
+      run: >-
+        poetry run python -c 'from importlib.util import find_spec;
+        unexpected = [name for name in ("uvloop", "winloop") if find_spec(name) is not None];
+        raise SystemExit(f"Unrequested event loop packages: {unexpected}" if unexpected else 0)'
       shell: bash
 
     - name: Install project dependencies with optimized event loop
       if: inputs.install-project == 'true' && inputs.install-event-loop == 'true'
       run: >-
-        poetry install
+        poetry sync
         ${{ inputs.poetry-install-arguments }}
         --extras ${{ runner.os == 'Windows' && 'winloop' || 'uvloop' }}
       shell: bash
