@@ -273,8 +273,8 @@ files = [
 ]
 
 [package.dependencies]
-cryptography = "*"
-joserfc = ">=1.6.0"
+cryptography = ">=45.0.1"
+joserfc = ">=1.6.8"
 
 [[package]]
 name = "babel"
@@ -4470,10 +4470,10 @@ type = ["pytest-mypy"]
 [extras]
 urwid = ["urwid", "urwid"]
 uvloop = ["uvloop"]
-webui = ["aiosqlite", "argon2-cffi", "cryptography", "docstring-parser", "docutils", "fastapi", "fastmcp", "filelock", "pillow", "pyyaml", "uvicorn"]
+webui = ["aiosqlite", "argon2-cffi", "authlib", "cryptography", "docstring-parser", "docutils", "fastapi", "fastmcp", "filelock", "joserfc", "pillow", "pyyaml", "uvicorn"]
 winloop = ["winloop"]
 
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10,<3.15"
-content-hash = "679fa00016eca18f981c904a3be9b344130ddae3d7704716353d168d313b47fb"
+content-hash = "43e2fd84d036b75bdf56e7ce5064e24163b2977d10762b84070872783b3ab6ab"
