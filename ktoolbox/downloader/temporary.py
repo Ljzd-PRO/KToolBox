@@ -5,6 +5,7 @@ import errno
 import filecmp
 import logging
 import os
+import shutil
 import tempfile
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
@@ -146,8 +147,10 @@ class TemporaryDownloader(Downloader):
             filtered = self._size_filter_result(size, target)
             if filtered is not None:
                 return filtered
-            if not await asyncio.to_thread(_publish, temporary, target):
-                return DownloaderRet(code=RetCodeEnum.FileExisted, message="The existing file has identical contents")
+            if not await asyncio.to_thread(publish_without_overwrite, temporary, target):
+                return DownloaderRet(
+                    code=RetCodeEnum.FileExisted, message="The existing file has identical contents", data=target.name
+                )
             if config.downloader.keep_metadata:
                 try:
                     utime_from_headers(response.headers, target)
@@ -169,7 +172,7 @@ def _content_length(headers: httpx.Headers) -> int | None:
     return length if length >= 0 else None
 
 
-def _publish(temporary: Path, target: Path) -> bool:
+def publish_without_overwrite(temporary: Path, target: Path) -> bool:
     """Publish without overwriting; an existing name alone doesn't prove file identity."""
     try:
         try:
@@ -179,13 +182,14 @@ def _publish(temporary: Path, target: Path) -> bool:
             if not no_hardlinks and getattr(error, "winerror", None) not in {1, 50}:
                 raise
             # Filesystems without hardlinks still support exclusive file creation.
-            with target.open("xb"):
-                pass
-            try:
-                os.replace(temporary, target)
-            except OSError:
-                target.unlink(missing_ok=True)
-                raise
+            with temporary.open("rb") as source, target.open("xb") as output:
+                try:
+                    shutil.copyfileobj(source, output)
+                    output.flush()
+                except OSError:
+                    if not target.is_symlink() and os.path.samestat(target.stat(), os.fstat(output.fileno())):
+                        target.unlink()
+                    raise
     except FileExistsError:
         if not target.is_symlink() and target.is_file() and filecmp.cmp(temporary, target, shallow=False):
             return False

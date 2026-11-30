@@ -29,6 +29,7 @@ from ktoolbox.action.utils import (
 from ktoolbox.api.generated import Post
 from ktoolbox.configuration import load_configuration
 from ktoolbox.job import CreatorIndices
+from ktoolbox.job.temporary_layout import TEMPORARY_LAYOUT_DIRECTORY
 from ktoolbox.naming_migration import (
     LegacyNamingApplyResult,
     LegacyNamingPreview,
@@ -1825,6 +1826,27 @@ def _work_structure_moves(
 ) -> tuple[list[_Move], list[str]]:
     moves: list[_Move] = []
     conflicts: list[str] = []
+    old_directory = current.naming.post_structure.attachments
+    new_directory = candidate.naming.post_structure.attachments
+    # A work root is shared with metadata and covers; never move it as an attachment folder.
+    individual_attachments = Path(".") in (old_directory, new_directory)
+    layout_directory = source_work / TEMPORARY_LAYOUT_DIRECTORY
+    tracked_files = (
+        layout_directory.is_dir()
+        or layout_directory.is_symlink()
+        or any(
+            reference.deferred and not reference.preview_only
+            for reference in ([post.file] if post.file else []) + (post.attachments or [])
+        )
+    )
+    if tracked_files and (
+        (individual_attachments and old_directory != new_directory)
+        or current.naming.mix_posts != candidate.naming.mix_posts
+        or current.naming.sequential_filename != candidate.naming.sequential_filename
+        or current.naming.sequential_filename_excludes != candidate.naming.sequential_filename_excludes
+        or _work_file_names_change(post, current, candidate)
+    ):
+        return [], [f"Cannot infer filenames for tracked temporary downloads: {source_work}"]
 
     def add(source_relative: Path, target_relative: Path) -> None:
         if source_relative == target_relative:
@@ -1852,7 +1874,8 @@ def _work_structure_moves(
         current.naming.post_structure.content,
         current.naming.post_structure.external_links,
     }
-    primary = post.file
+    # The current metadata order may differ from the sequence recorded when the files were saved.
+    primary = None if tracked_files else post.file
     if primary and primary.path:
         basic = (
             Path(primary.name)
@@ -1874,12 +1897,9 @@ def _work_structure_moves(
         protected_paths.add(Path(old_name))
         add(Path(old_name), Path(new_name))
 
-    old_directory = current.naming.post_structure.attachments
-    new_directory = candidate.naming.post_structure.attachments
-    # A work root is shared with metadata and covers; never move it as an attachment folder.
-    individual_attachments = Path(".") in (old_directory, new_directory)
+    attachments = [] if tracked_files else post.attachments or []
     old_sequence = new_sequence = 1
-    for attachment in post.attachments or []:
+    for attachment in attachments:
         if not attachment.path:
             continue
         basic_path = (
@@ -1937,6 +1957,19 @@ def _work_structure_moves(
     if include_revisions:
         add(current.naming.post_structure.revisions, candidate.naming.post_structure.revisions)
     return moves, conflicts
+
+
+def _work_file_names_change(post: Post, current: _NamingLayout, candidate: _NamingLayout) -> bool:
+    templates = (
+        (current.naming.post_structure.file, candidate.naming.post_structure.file),
+        (current.naming.filename_format, candidate.naming.filename_format),
+    )
+    return any(
+        old != new
+        or generate_filename(post, "file.png", old, current.published_time)
+        != generate_filename(post, "file.png", new, candidate.published_time)
+        for old, new in templates
+    )
 
 
 def _attachment_basic_name(

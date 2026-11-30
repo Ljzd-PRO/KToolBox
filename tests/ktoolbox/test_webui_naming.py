@@ -11,9 +11,11 @@ import httpx
 import pytest
 
 from ktoolbox._enum import DataStorageNameEnum
+from ktoolbox.action.job import create_job_from_post
 from ktoolbox.api.generated import FileReference, Post
 from ktoolbox.configuration import Configuration, RuntimeContext
 from ktoolbox.job import CreatorIndices
+from ktoolbox.job.temporary_layout import TEMPORARY_LAYOUT_DIRECTORY
 from ktoolbox.project_config import (
     ProjectConfigStore,
     ProjectConfiguration,
@@ -609,6 +611,98 @@ def write_flat_attachment_work(root: Path, attachment_dir: str = ".", *, sequent
     (files / "bundle.zip").write_bytes(b"archive attachment")
     (files / ("2.png" if sequential else "second.png")).write_bytes(b"second attachment")
     return work
+
+
+async def write_promoted_temporary_work(
+    root: Path, naming: ProjectNamingConfiguration, *, tracked: bool = True
+) -> tuple[Path, Post]:
+    work = root / "Artist [fanbox-123]" / "Work one [one]"
+    archived = FileReference(id="archive", name="archive.png", deferred=True)
+    ordinary = FileReference(id="ordinary", name="ordinary.png", path="/ordinary.png")
+    post = Post(id="one", user="123", service="fanbox", title="Work one", attachments=[archived, ordinary])
+    if tracked:
+        jobs = await create_job_from_post(post, work, naming=naming)
+        assert [(job.alt_filename, bool(job.temporary)) for job in jobs] == [("1.png", False), ("2.png", True)]
+        archived.deferred = False
+        archived.path = "/archive.png"
+        assert (work / TEMPORARY_LAYOUT_DIRECTORY).is_dir()
+    else:
+        (work / naming.post_structure.attachments).mkdir(parents=True)
+    (work / "post.json").write_text(post.model_dump_json(), encoding="utf-8")
+    (work / naming.post_structure.attachments / "1.png").write_bytes(b"ordinary")
+    (work / naming.post_structure.attachments / "2.png").write_bytes(b"formerly temporary")
+    return work, post
+
+
+@pytest.mark.parametrize(
+    ("section", "change", "tracked"),
+    [
+        ("templates", {"filename_format": "renamed_{}"}, True),
+        ("templates", {"post_structure": {"file": "cover_{}"}}, True),
+        ("structure", {"sequential_filename": False}, True),
+        ("structure", {"sequential_filename_excludes": {".png"}}, True),
+        ("structure", {"post_structure": {"attachments": "."}}, True),
+        ("structure", {"mix_posts": True}, True),
+        ("templates", {"filename_format": "renamed_{}"}, False),
+    ],
+)
+async def test_conversion_rejects_inferred_filenames_for_temporary_layouts(
+    tmp_path: Path, section: str, change: dict[str, object], tracked: bool
+) -> None:
+    original = ProjectNamingConfiguration()
+    store = ProjectConfigStore(tmp_path / "ktoolbox.toml")
+    store.save(ProjectConfiguration(naming=original))
+    work, _ = await write_promoted_temporary_work(tmp_path / "downloads", original, tracked=tracked)
+    service, _ = await service_for(tmp_path)
+    try:
+        await save_naming(service, store, ProjectNamingConfiguration.model_validate(change), section)
+        preview = await preview_from_history(service, [Path("downloads")])
+        assert preview.conflict_count == 1
+        creator = preview.creators[0]
+        assert not creator.selectable
+        assert creator.conflicts == [f"Cannot infer filenames for tracked temporary downloads: {work}"]
+        with pytest.raises(NamingConversionError, match="unavailable"):
+            await service.apply(preview.id, [creator.key])
+        assert (work / "attachments/1.png").read_bytes() == b"ordinary"
+        assert (work / "attachments/2.png").read_bytes() == b"formerly temporary"
+    finally:
+        await service.stop()
+
+
+@pytest.mark.parametrize("move_attachments", [False, True])
+async def test_directory_only_conversion_keeps_temporary_slots(tmp_path: Path, move_attachments: bool) -> None:
+    original = ProjectNamingConfiguration(sequential_filename_excludes={".txt", ".zip"})
+    store = ProjectConfigStore(tmp_path / "ktoolbox.toml")
+    store.save(ProjectConfiguration(naming=original))
+    work, post = await write_promoted_temporary_work(tmp_path / "downloads", original)
+    manifest = next((work / TEMPORARY_LAYOUT_DIRECTORY).glob("*.json")).name
+    service, _ = await service_for(tmp_path)
+    try:
+        if move_attachments:
+            target = original.model_copy(deep=True)
+            target.post_structure.attachments = Path("files")
+            await save_naming(service, store, target, "structure")
+            new_work = work
+        else:
+            target = original.model_copy(update={"post_dirname_format": "{post_id}"})
+            await save_naming(service, store, target)
+            new_work = work.with_name("one")
+        preview = await preview_from_history(service, [Path("downloads")])
+        assert preview.conflict_count == 0
+        conversion = await service.apply(preview.id, [preview.creators[0].key])
+        await wait_for_conversion(service, conversion.id, "completed")
+
+        attachment_dir = new_work / target.post_structure.attachments
+        assert (attachment_dir / "1.png").read_bytes() == b"ordinary"
+        assert (attachment_dir / "2.png").read_bytes() == b"formerly temporary"
+        jobs = await create_job_from_post(post, new_work, naming=target)
+        assert [(job.server_path, job.alt_filename) for job in jobs] == [
+            ("/archive.png", "2.png"),
+            ("/ordinary.png", "1.png"),
+        ]
+        assert [path.name for path in (new_work / TEMPORARY_LAYOUT_DIRECTORY).glob("*.json")] == [manifest]
+    finally:
+        await service.stop()
 
 
 @pytest.mark.asyncio

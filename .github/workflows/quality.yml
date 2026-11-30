@@ -57,6 +57,7 @@ jobs:
           ktoolbox/job/runner.py
           ktoolbox/job/stream.py
           ktoolbox/job/temporary.py
+          ktoolbox/job/temporary_layout.py
           ktoolbox/project_config.py
           ktoolbox/reporting.py
           ktoolbox/sync.py
@@ -88,6 +89,7 @@ jobs:
           ktoolbox/job/runner.py
           ktoolbox/job/stream.py
           ktoolbox/job/temporary.py
+          ktoolbox/job/temporary_layout.py
           ktoolbox/project_config.py
           ktoolbox/reporting.py
           ktoolbox/sync.py
@@ -113,6 +115,7 @@ jobs:
           ktoolbox/blocker
           ktoolbox/job/stream.py
           ktoolbox/job/temporary.py
+          ktoolbox/job/temporary_layout.py
           ktoolbox/project_config.py
           ktoolbox/reporting.py
           ktoolbox/sync.py

@@ -8,7 +8,7 @@ import pytest
 from ktoolbox.api.client import PawchiveClient
 from ktoolbox.api.generated import FileReference, Post, Revision
 from ktoolbox.api.temporary_files import active_temporary_url, validated_temporary_url
-from ktoolbox.job.temporary import TemporaryFile, TemporaryFileSource, TemporaryFileUnavailable
+from ktoolbox.job.temporary import ResolvedFile, TemporaryFile, TemporaryFileSource, TemporaryFileUnavailable
 
 
 @pytest.mark.parametrize(
@@ -111,7 +111,10 @@ async def test_deferred_files_share_detail_lookup_and_do_not_guess_duplicate_nam
     source = TemporaryFileSource(Post(**identity, attachments=pending))
     first, second, ambiguous = (TemporaryFile(source, file, primary=False) for file in pending)
 
-    assert await asyncio.gather(source.resolve(first, api), source.resolve(second, api)) == [first_url, second_url]
+    assert await asyncio.gather(source.resolve(first, api), source.resolve(second, api)) == [
+        ResolvedFile(first_url),
+        ResolvedFile(second_url),
+    ]
     with pytest.raises(TemporaryFileUnavailable):
         await source.resolve(ambiguous, api)
     api.get_post.assert_awaited_once_with("fanbox", "creator", "42")
@@ -132,7 +135,7 @@ async def test_expired_primary_uses_only_the_requested_revision() -> None:
         Revision(**identity, revision_id=1, file=_file_with_url("main", "original.zip", new_url)),
     ]
 
-    assert await source.resolve(file, api) == new_url
+    assert await source.resolve(file, api) == ResolvedFile(new_url)
     api.list_post_revisions.assert_awaited_once_with("fanbox", "creator", "42")
     api.get_post.assert_not_awaited()
 

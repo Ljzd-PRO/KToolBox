@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from urllib.parse import unquote, urlsplit
 
 from ktoolbox.api.client import PawchiveClient
 from ktoolbox.api.errors import PawchiveError, PawchiveHTTPError
@@ -25,6 +26,12 @@ class TemporaryFile:
     output_conflict: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class ResolvedFile:
+    value: str = field(repr=False)
+    permanent: bool = False
+
+
 class TemporaryFileSource:
     """Share a lazy detail lookup (and at most one refresh) between a work's files."""
 
@@ -43,7 +50,7 @@ class TemporaryFileSource:
         *,
         rejected_url: str | None = None,
         status: int | None = None,
-    ) -> str:
+    ) -> ResolvedFile:
         async with self._lock:
             reference = (
                 _matching_file(self._detail, file)
@@ -52,19 +59,16 @@ class TemporaryFileSource:
                 if not self._loaded
                 else None
             )
-            now = datetime.now(timezone.utc)
-            url = active_temporary_url(reference, now) if reference is not None else None
-            if url and url != rejected_url:
-                return url
+            if resolved := _resolve_reference(reference, rejected_url):
+                return resolved
             has_link = reference is not None and reference.temp_download_url is not None
             if not self._loaded or (has_link and not self._refreshed):
                 self._refreshed = self._loaded or has_link or rejected_url is not None
                 self._loaded = True
                 self._detail = await self._fetch(client)
                 reference = _matching_file(self._detail, file) if self._detail is not None else None
-                url = active_temporary_url(reference, now) if reference is not None else None
-                if url and url != rejected_url:
-                    return url
+                if resolved := _resolve_reference(reference, rejected_url):
+                    return resolved
             raise TemporaryFileUnavailable(status if status is not None else self._error_status)
 
     async def _fetch(self, client: PawchiveClient | None) -> Post | None:
@@ -85,6 +89,22 @@ class TemporaryFileSource:
         if detail is None or (detail.service, detail.user, detail.id) != (post.service, post.user, post.id):
             return None
         return detail
+
+
+def _resolve_reference(reference: FileReference | None, rejected_url: str | None) -> ResolvedFile | None:
+    if reference is None or reference.preview_only:
+        return None
+    if (url := active_temporary_url(reference, datetime.now(timezone.utc))) and url != rejected_url:
+        return ResolvedFile(url)
+    path = reference.path
+    if reference.deferred or not path or not path.startswith("/") or any(ord(char) <= 32 for char in path):
+        return None
+    decoded = unquote(path)
+    if decoded.startswith(("//", "/d/", "/f/")) or any(ord(char) < 32 or char in "\\?#\x7f" for char in decoded):
+        return None
+    if not urlsplit(path).path.strip("/") or any(part in {".", ".."} for part in decoded.split("/")):
+        return None
+    return ResolvedFile(path, permanent=True)
 
 
 def _matching_file(post: Post, file: TemporaryFile) -> FileReference | None:

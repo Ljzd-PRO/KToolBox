@@ -6,7 +6,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from functools import partial
 from itertools import count
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
 import httpx
@@ -19,7 +20,7 @@ from ktoolbox.configuration import config
 from ktoolbox.downloader import Downloader
 from ktoolbox.downloader.base import DownloaderRet
 from ktoolbox.downloader.missing_files import MissingFileHistory
-from ktoolbox.downloader.temporary import TemporaryDownloader, TemporaryOutputConflict
+from ktoolbox.downloader.temporary import TemporaryDownloader, TemporaryOutputConflict, publish_without_overwrite
 from ktoolbox.failures import (
     FailureCode,
     FailureItem,
@@ -281,14 +282,20 @@ async def _download_job(
     missing_files: MissingFileHistory | None,
 ) -> DownloaderRet[str]:
     job = queued.job
+    if job.file_output_conflict or (job.temporary and job.temporary.output_conflict):
+        raise TemporaryOutputConflict
+    target = job.path / job.alt_filename if job.alt_filename is not None else None
+    receipt = job.file_receipt
+    if receipt is not None and target is not None and await asyncio.to_thread(receipt.matches, target):
+        return DownloaderRet(code=RetCodeEnum.FileExisted)
     if temporary := job.temporary:
-        if temporary.output_conflict:
-            raise TemporaryOutputConflict
-        url = await temporary.source.resolve(temporary, api_client)
+        source = await temporary.source.resolve(temporary, api_client)
         refreshed = False
         while True:
+            if source.permanent:
+                return await _download_guarded_ordinary(job, source.value, client, observer, missing_files)
             result = await TemporaryDownloader(
-                url=url,
+                url=source.value,
                 path=job.path,
                 client=temporary_client,
                 designated_filename=job.alt_filename,
@@ -298,11 +305,19 @@ async def _download_job(
             if code not in _REJECTED_TEMPORARY_URL_STATUSES:
                 if code is not None and (200 <= code < 400 or code == 416):
                     raise TemporaryFileUnavailable(code)
+                if (
+                    receipt is not None
+                    and target is not None
+                    and (result or result.code == RetCodeEnum.FileExisted and result.data == target.name)
+                ):
+                    await asyncio.to_thread(receipt.remember, target)
                 return result
             if refreshed:
                 raise TemporaryFileUnavailable(code)
-            url = await temporary.source.resolve(temporary, api_client, rejected_url=url, status=code)
+            source = await temporary.source.resolve(temporary, api_client, rejected_url=source.value, status=code)
             refreshed = True
+    if receipt is not None:
+        return await _download_guarded_ordinary(job, job.server_path, client, observer, missing_files)
     downloader = Downloader(
         url=get_file_url(job.server_path),
         path=job.path,
@@ -313,6 +328,38 @@ async def _download_job(
         missing_files=missing_files,
     )
     return await downloader.run(progress=observer)
+
+
+async def _download_guarded_ordinary(
+    job: Job,
+    server_path: str,
+    client: httpx.AsyncClient,
+    observer: ReporterDownloadObserver,
+    missing_files: MissingFileHistory | None,
+) -> DownloaderRet[str]:
+    assert job.alt_filename is not None
+    target = job.path / job.alt_filename
+    # Keep ordinary transport, rate limits and history without trusting an occupied slot or overwriting it.
+    with TemporaryDirectory(prefix=".ktoolbox-transfer-", dir=job.path) as directory:
+        stage = Path(directory)
+        result = await Downloader(
+            url=get_file_url(server_path),
+            path=stage,
+            client=client,
+            designated_filename=job.alt_filename,
+            server_path=server_path,
+            post=job.post,
+            missing_files=missing_files,
+        ).run(progress=observer)
+        staged = stage / job.alt_filename
+        if not staged.is_file():
+            if result.code == RetCodeEnum.FileMissingSkipped and (target.exists() or target.is_symlink()):
+                raise TemporaryOutputConflict
+            return result
+        published = await asyncio.to_thread(publish_without_overwrite, staged, target)
+    if job.file_receipt is not None:
+        await asyncio.to_thread(job.file_receipt.remember, target)
+    return DownloaderRet(data=target.name) if published else DownloaderRet(code=RetCodeEnum.FileExisted)
 
 
 def _job_filename(job: Job) -> str | None:

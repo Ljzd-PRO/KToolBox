@@ -1,8 +1,10 @@
+import asyncio
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from fnmatch import fnmatch
+from os.path import lexists
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -33,6 +35,13 @@ from ktoolbox.configuration import config
 from ktoolbox.failures import FailureStage, StagedFailure
 from ktoolbox.job import CreatorIndices, Job
 from ktoolbox.job.temporary import TemporaryFile, TemporaryFileSource
+from ktoolbox.job.temporary_layout import (
+    TEMPORARY_LAYOUT_DIRECTORY,
+    FileSlot,
+    TemporaryLayout,
+    has_legacy_temporary_files,
+    layout_key,
+)
 from ktoolbox.project_config import ProjectNamingConfiguration
 from ktoolbox.publication_time import PublishedTimePolicy
 from ktoolbox.utils import extract_external_links, generate_msg
@@ -68,6 +77,12 @@ async def create_job_from_post(
         protect_temporary_path(post.file)
     for reference in post.attachments or []:
         protect_temporary_path(reference)
+    references = ([post.file] if post.file else []) + (post.attachments or [])
+    has_temporary_references = False
+    for reference in references:
+        if _is_temporary_file(reference):
+            reference.deferred = True  # The signed URL itself is excluded from post.json.
+            has_temporary_references = True
     await aiofiles.os.makedirs(post_path, exist_ok=True)
     job_post = Post.model_validate(post.model_dump(mode="python"))
 
@@ -84,12 +99,36 @@ async def create_job_from_post(
         content_path = None
         external_links_path = None
 
+    metadata_path = post_path / DataStorageNameEnum.PostData.value
+    legacy_temporary = metadata_path.is_file() and await asyncio.to_thread(
+        has_legacy_temporary_files,
+        metadata_path,
+        (post.service, post.user, post.id, getattr(post, "revision_id", None)),
+    )
+    track_layout = has_temporary_references or legacy_temporary or (post_path / TEMPORARY_LAYOUT_DIRECTORY).is_dir()
     if dump_post_data:
-        async with aiofiles.open(str(post_path / DataStorageNameEnum.PostData.value), "w", encoding="utf-8") as f:
+        async with aiofiles.open(metadata_path, "w", encoding="utf-8") as f:
             await f.write(post.model_dump_json(indent=config.json_dump_indent))
 
     # Filter and create jobs for ``Post.attachment``
     jobs: list[Job] = []
+    file_keys: dict[int, str] = {}
+    numbered: dict[int, str] = {}
+    attachment_keys = (
+        Counter(_reference_key(ref, False) for ref in post.attachments or []) if track_layout else Counter()
+    )
+    attachment_names = Counter(ref.name for ref in post.attachments or []) if track_layout else Counter()
+
+    def remember(job: Job, reference: FileReference, primary: bool, suffix: str | None = None) -> None:
+        if not track_layout:
+            return
+        key = _reference_key(reference, primary)
+        unique_name = bool(reference.id) or not reference.name or attachment_names[reference.name] == 1
+        if key is not None and (primary or attachment_keys[key] == 1 and unique_name):
+            file_keys[id(job)] = key
+        if suffix is not None:
+            numbered[id(job)] = suffix
+
     temporary_candidates: list[tuple[FileReference, str, bool]] = []
     sequential_counter = 1  # Counter for sequential filenames
     if config.job.download_attachments:
@@ -129,6 +168,7 @@ async def create_job_from_post(
                         post=job_post,
                     )
                 )
+                remember(jobs[-1], attachment, False, file_path_obj.suffix if should_use_sequential else None)
 
     # Filter and create jobs for ``Post.file``
     selected_download_file = config.job.download_file if download_file is None else download_file
@@ -156,6 +196,7 @@ async def create_job_from_post(
                     post=job_post,
                 )
             )
+            remember(jobs[-1], post.file, True)
     # ``post.substring`` is used to determine if the post has content, but it's only partial
     if (
         (post.content or post.substring)
@@ -262,13 +303,19 @@ async def create_job_from_post(
                                 post=job_post,
                             )
                         )
+                        if track_layout:
+                            file_keys[id(jobs[-1])] = layout_key("inline", image_path)
+                            if should_use_sequential:
+                                numbered[id(jobs[-1])] = image_file_path.suffix
 
     if temporary_candidates:
         source = TemporaryFileSource(original_post, detail=post if post is not original_post else None)
         for reference, name, primary in temporary_candidates:
+            numbered_suffix = None
             if not primary:
                 suffix = Path(name).suffix
                 if naming.sequential_filename and suffix.lower() not in naming.sequential_filename_excludes:
+                    numbered_suffix = suffix
                     name = f"{sequential_counter}{suffix}"
                     sequential_counter += 1
                 name = generate_filename(original_post, name, naming.filename_format, published_time)
@@ -282,7 +329,25 @@ async def create_job_from_post(
                     temporary=TemporaryFile(source, reference, primary),
                 )
             )
-        # Keep the existing sequence of permanent attachments and inline images.
+            remember(jobs[-1], reference, primary, numbered_suffix)
+
+    if track_layout:
+        await asyncio.to_thread(
+            _preserve_temporary_layout,
+            original_post,
+            post_path,
+            post_dir,
+            naming,
+            published_time,
+            jobs,
+            file_keys,
+            numbered,
+            bool(temporary_candidates),
+            legacy_temporary,
+            sequential_counter,
+        )
+
+    if any(job.temporary or job.file_receipt or job.file_output_conflict for job in jobs):
         targets = Counter(str(job.path / (job.alt_filename or "")).casefold() for job in jobs)
         reserved = {
             str(path).casefold()
@@ -291,9 +356,105 @@ async def create_job_from_post(
         }
         for job in jobs:
             target = str(job.path / (job.alt_filename or "")).casefold()
-            if job.temporary and (targets[target] > 1 or target in reserved):
-                job.temporary = replace(job.temporary, output_conflict=True)
+            if targets[target] > 1 or target in reserved:
+                if job.temporary:
+                    job.temporary = replace(job.temporary, output_conflict=True)
+                elif job.file_receipt:
+                    job.file_output_conflict = True
     return jobs
+
+
+def _reference_key(reference: FileReference, primary: bool) -> str | None:
+    role = "cover" if primary else "attachment"
+    if reference.id:
+        return layout_key(role, "id", reference.id)
+    if reference.name:
+        return layout_key(role, "name", reference.name)
+    if reference.path and not _is_temporary_file(reference):
+        return layout_key(role, "path", reference.path)
+    return None
+
+
+def _preserve_temporary_layout(
+    post: Post,
+    post_path: Path,
+    post_dir: bool,
+    naming: ProjectNamingConfiguration,
+    published_time: PublishedTimePolicy,
+    jobs: list[Job],
+    file_keys: dict[int, str],
+    numbered: dict[int, str],
+    has_temporary: bool,
+    legacy_temporary: bool,
+    next_number: int,
+) -> None:
+    directory = post_path / TEMPORARY_LAYOUT_DIRECTORY
+    layout = TemporaryLayout(
+        directory,
+        layout_key(
+            config.api.netloc,
+            post.service,
+            post.user,
+            post.id,
+            getattr(post, "revision_id", None),
+            post_dir,
+            naming.post_structure.file,
+            naming.filename_format,
+            naming.sequential_filename,
+            *sorted(naming.sequential_filename_excludes),
+        ),
+    )
+    old_slots = layout.load()
+    legacy = not old_slots and legacy_temporary
+    if not (has_temporary or old_slots or legacy):
+        return
+    unverified_layout = legacy or (
+        not old_slots and any(job.alt_filename and lexists(job.path / job.alt_filename) for job in jobs)
+    )
+
+    def slot_key(folder: str, name: str) -> tuple[str, str]:
+        return folder.casefold(), name.casefold()
+
+    # A whole-folder conversion preserves attachment filenames, including reserved slots for absent files.
+    attachment_folder = naming.post_structure.attachments.as_posix()
+    slots = {
+        identity: replace(slot, folder=attachment_folder) if slot.folder != "." else slot
+        for identity, slot in old_slots.items()
+    }
+    occupied = {slot_key(slot.folder, slot.name) for slot in slots.values()}
+    for job in jobs:
+        identity = file_keys.get(id(job))
+        if identity is None or job.alt_filename is None:
+            if old_slots or unverified_layout:
+                job.file_output_conflict = True
+            continue
+        folder = job.path.relative_to(post_path).as_posix()
+        previous = old_slots.get(identity)
+        if previous is not None:
+            job.alt_filename = previous.name
+        elif old_slots and slot_key(folder, job.alt_filename) in occupied:
+            suffix = numbered.get(id(job))
+            for _ in range(len(occupied) + 1 if suffix is not None else 0):
+                candidate = generate_filename(post, f"{next_number}{suffix}", naming.filename_format, published_time)
+                next_number += 1
+                if slot_key(folder, candidate) not in occupied:
+                    job.alt_filename = candidate
+                    break
+            else:
+                job.file_output_conflict = True
+                continue
+        guarded = (
+            job.temporary is not None
+            or unverified_layout
+            or (previous.guarded if previous is not None else lexists(job.path / job.alt_filename))
+        )
+        if guarded:
+            job.file_receipt = layout.receipt(identity)
+        if old_slots:
+            occupied.add(slot_key(folder, job.alt_filename))
+        slots[identity] = FileSlot(job.alt_filename, folder, guarded)
+    if slots != old_slots:
+        layout.save(slots)
 
 
 def _is_temporary_file(reference: FileReference) -> bool:
