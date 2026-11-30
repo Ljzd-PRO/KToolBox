@@ -69,6 +69,7 @@ Chaque `TARGET` peut être une URL de créateur Pawchive, une identité `service
 | `--length` | entier | toutes | Nombre maximal de publications acceptées par créateur. |
 | `--keywords` | chaîne répétée | configuration d'environnement | Inclure les titres contenant l'une des valeurs. |
 | `--keywords-exclude` | chaîne répétée | configuration d'environnement | Ancienne entrée de compatibilité pour exclure les titres. |
+| `--skip-missing` | booléen | désactivé | Ignore les fichiers qu’une requête directe au serveur de fichiers a signalés manquants (HTTP 404) dans ce projet au cours des sept derniers jours. Sans cette option, la synchronisation les vérifie à nouveau. |
 
 `job.creator_concurrency` limite la production des créateurs, tandis que `job.count` limite les travailleurs de fichiers partagés.
 

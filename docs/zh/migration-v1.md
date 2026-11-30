@@ -2,6 +2,14 @@
 
 KToolBox v1 对后端和 Python 库 API 都进行了不兼容升级。
 
+## 从 v1.0.0 或 v1.1.0-beta.1 升级
+
+沿用原来的安装方式升级，然后重新打开同一个项目目录。保留 `ktoolbox.toml`、`.env`、`prod.env` 和 `.ktoolbox/`。仅升级版本无需重复执行下文的 v0 迁移，也不必转换下载目录。
+
+从 v1.0.0 升级：发布时间现在会考虑平台时区。要复用现有的 Kemono 目录结构，请保留原命名模板，并设置 `KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC`。如果已有的 Pawchive 目录使用了现在会变化的日期，请按[命名指南](naming.md)查看转换预览后再移动文件。
+
+从 v1.1.0-beta.1 升级：保留当前时区与命名设置即可。仍可用的临时文件会自动处理；跳过已知缺失文件需要主动启用，且仅适用于 [CLI 同步](commands/guide.md)。
+
 ## 推荐迁移流程
 
 1. 备份旧配置和下载目录。

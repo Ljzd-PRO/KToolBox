@@ -69,6 +69,7 @@ Each `TARGET` may be a Pawchive creator URL, `service:id`, or roster alias. Expl
 | `--length` | integer | all | Maximum accepted posts per creator. |
 | `--keywords` | repeated string | environment config | Include titles containing any value. |
 | `--keywords-exclude` | repeated string | environment config | Deprecated title exclusion compatibility input. |
+| `--skip-missing` | boolean | disabled | Skip files confirmed missing by a direct file-server HTTP 404 in the current project within the past seven days. Without this flag, sync still checks the files. |
 
 `job.creator_concurrency` limits creator production, while `job.count` limits shared file workers.
 

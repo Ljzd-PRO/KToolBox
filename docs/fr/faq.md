@@ -17,6 +17,8 @@ La CLI signale des échecs Pawchive typés plutôt que de renvoyer une réponse 
 
 Les redirections, réponses `4xx` ordinaires, conflits et données de réponse incorrectes ne sont pas retentés.
 
+Si Pawchive renvoie HTTP 429, laissez la tâche attendre avant de réessayer. Les appels API et les téléchargements utilisent le `Retry-After` du serveur lorsqu’il est fourni, ou augmentent progressivement le délai sinon. Un 429 du serveur de fichiers retarde les nouvelles requêtes de fichiers dans le même processus, sans interrompre les transferts en cours. Une consultation interactive dans la WebUI signale une erreur réessayable plutôt que d’attendre plus de dix secondes avant une nouvelle tentative. Patientez avant de relancer la consultation, sans actualiser la page en boucle.
+
 ## Pourquoi les téléchargements renvoient-ils 403 ?
 
 Si le serveur de fichiers exige une session pour une ressource donnée, définissez la clé réservée au téléchargeur :
@@ -29,7 +31,7 @@ Le cookie est limité aux requêtes de téléchargement et n'est pas envoyé à 
 
 ## Comment reprendre un téléchargement interrompu ?
 
-Relancez la même commande. KToolBox ignore les fichiers de destination complets. Si un fichier incomplet avec `downloader.temp_suffix` existe et que le serveur accepte les plages, le téléchargeur demande les octets restants et valide la taille combinée.
+Relancez la même commande. Pour les téléchargements ordinaires, KToolBox ignore les fichiers de destination complets. Si un fichier incomplet portant le suffixe `downloader.temp_suffix` existe et si le serveur accepte les plages d’octets, KToolBox demande les octets restants et vérifie la taille finale. Les [fichiers temporaires de Pawchive](about-pawchive.md) ne prennent pas en charge la reprise en cours de transfert.
 
 ## Comment désactiver les couvertures ou les pièces jointes ?
 

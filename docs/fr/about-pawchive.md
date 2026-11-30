@@ -12,7 +12,7 @@
 
 Les requêtes d’API ne transmettent pas la session du compte. Si elle est configurée, la valeur de `downloader.session_key` est envoyée sous forme de cookie `session` uniquement pour les fichiers ordinaires.
 
-KToolBox télécharge automatiquement les fichiers temporaires encore disponibles à partir des liens de la publication. Il n’est pas nécessaire de modifier l’hôte de fichiers ou le préfixe du chemin. Ces téléchargements passent directement par Pawchive, sans le proxy inverse configuré, sans cookie de session et sans reprise partielle. Si un fichier a expiré, la tâche le signale et poursuit le traitement des autres fichiers.
+KToolBox télécharge automatiquement les fichiers temporaires encore disponibles à partir des liens fournis par Pawchive. Il n’est pas nécessaire de modifier l’hôte de fichiers ou le préfixe du chemin. Ces transferts n’utilisent ni le proxy inverse de téléchargement configuré, ni le cookie de session, ni la reprise par plages d’octets. KToolBox peut actualiser un lien indisponible ; en l’absence de lien utilisable, la tâche signale l’échec de ce fichier et poursuit le traitement des autres.
 
 ## Périmètre de l'API
 

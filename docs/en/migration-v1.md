@@ -2,6 +2,14 @@
 
 KToolBox v1 is a breaking backend and library-API release.
 
+## Upgrading from v1.0.0 or v1.1.0-beta.1
+
+Upgrade using the same installation method and reopen the same project directory. Keep `ktoolbox.toml`, `.env`, `prod.env`, and `.ktoolbox/`. There is no need to repeat the v0 migration below or to convert your downloads just because you upgrade.
+
+From v1.0.0: publication times now account for the platform’s timezone. If you want to reuse an existing Kemono layout, keep its original naming templates and set `KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC`. If an existing Pawchive layout used dates that now differ, review a preview in the [naming guide](naming.md) before moving files.
+
+From v1.1.0-beta.1: keep your current timezone and naming settings. Available temporary files are handled automatically; skipping previously missing files remains opt-in and applies only to [CLI synchronization](commands/guide.md).
+
 ## Recommended migration path
 
 1. Back up the old configuration and download directories.
