@@ -1900,13 +1900,14 @@
 <li>API 設定にアカウント Cookie を追加しないでください。API リクエストは使用しません。</li>
 </ul>
 <p>リダイレクト、通常の <code>4xx</code>、競合、無効なレスポンスデータは再試行しません。</p>
+<p>Pawchive が HTTP 429 を返したときは、タスクの再試行を待ってください。API 呼び出しとファイルのダウンロードはサーバーの <code>Retry-After</code> に従い、値がなければ待機時間を段階的に延ばします。ファイルサーバーの 429 は同じプロセスの新規リクエストを遅らせますが、転送中のファイルは中断しません。WebUI の対話的な検索などでは、1 回の再試行に 10 秒を超える待機が必要な場合、待たずに再試行可能なエラーを表示します。画面を繰り返し更新せず、時間をおいて再度お試しください。</p>
 <h2 id="403">ファイルのダウンロードが 403 を返すのはなぜですか？<a class="headerlink" href="#403" title="Permanent link">&para;</a></h2>
 <p>特定の資産についてファイルホストがセッションを要求する場合は、ダウンローダー専用キーを設定します。</p>
 <div class="highlight"><pre><span></span><code>KTOOLBOX_DOWNLOADER__SESSION_KEY=xxxxx
 </code></pre></div>
 <p>Cookie はファイルダウンロードのリクエストだけに限定され、Pawchive API には送信されません。<code>.env</code> と <code>prod.env</code> はシークレットを含むローカルファイルとして扱い、コミットしないでください。</p>
 <h2 id="_3">中断したダウンロードを再開するには？<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p>同じコマンドを再実行します。KToolBox は完成済みの対象ファイルをスキップします。<code>downloader.temp_suffix</code> の未完了ファイルがあり、サーバーが範囲に対応していれば、残りのバイトを要求して結合後のサイズを検証します。</p>
+<p>同じコマンドを再実行します。通常のダウンロードでは完了済みのファイルをスキップします。<code>downloader.temp_suffix</code> が付いた未完了ファイルがあり、サーバーが Range に対応していれば、残りのバイトを取得して結合後のサイズを確認します。<a href="../about-pawchive/">Pawchive の一時ファイル</a>は途中から再開できません。</p>
 <h2 id="_4">カバーまたは添付ファイルを無効にするには？<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code># 添付ファイルのみ。
 KTOOLBOX_JOB__DOWNLOAD_FILE=False

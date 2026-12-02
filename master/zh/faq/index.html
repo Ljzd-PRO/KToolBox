@@ -1900,13 +1900,14 @@
 <li>不要向 API 配置添加账号 Cookie；API 请求不会使用它。</li>
 </ul>
 <p>重定向、普通 <code>4xx</code>、冲突和非法响应数据不会重试。</p>
+<p>Pawchive 返回 HTTP 429 时，请让任务等待后再重试。API 调用和文件下载会使用服务器提供的 <code>Retry-After</code>；没有该值时会逐步延长等待。文件服务器返回 429 会推迟同一进程中的新文件请求，不会取消正在传输的文件。WebUI 的交互式查询若单次重试需等待超过十秒，会直接报告可重试的错误。请稍后再查，不要反复刷新。</p>
 <h2 id="403">文件下载为什么返回 403？<a class="headerlink" href="#403" title="Permanent link">&para;</a></h2>
 <p>若文件主机要求特定资源携带会话，可设置只属于下载器的密钥：</p>
 <div class="highlight"><pre><span></span><code>KTOOLBOX_DOWNLOADER__SESSION_KEY=xxxxx
 </code></pre></div>
 <p>该 Cookie 仅用于文件下载请求，不会发送到 Pawchive API。请将 <code>.env</code> 和 <code>prod.env</code> 视作可能包含密钥的本地文件，不要提交。</p>
 <h2 id="_3">如何继续中断的下载？<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p>重新运行相同命令即可。KToolBox 会跳过完整的目标文件。如果存在带 <code>downloader.temp_suffix</code> 的未完成文件，且服务器支持范围请求，下载器会请求剩余字节并校验合并后的大小。</p>
+<p>重新执行同一命令。普通下载会跳过已完成的目标文件。如果存在带有 <code>downloader.temp_suffix</code> 的未完成文件，且服务器支持 Range，KToolBox 会请求剩余字节并验证合并后的大小。<a href="../about-pawchive/">Pawchive 临时文件</a>不支持断点续传。</p>
 <h2 id="_4">如何禁用封面或附件？<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code># 只下载附件。
 KTOOLBOX_JOB__DOWNLOAD_FILE=False

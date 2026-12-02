@@ -1926,6 +1926,12 @@
 <td>configuration d'environnement</td>
 <td>Ancienne entrée de compatibilité pour exclure les titres.</td>
 </tr>
+<tr>
+<td><code>--skip-missing</code></td>
+<td>booléen</td>
+<td>désactivé</td>
+<td>Ignore les fichiers qu’une requête directe au serveur de fichiers a signalés manquants (HTTP 404) dans ce projet au cours des sept derniers jours. Sans cette option, la synchronisation les vérifie à nouveau.</td>
+</tr>
 </tbody>
 </table>
 <p><code>job.creator_concurrency</code> limite la production des créateurs, tandis que <code>job.count</code> limite les travailleurs de fichiers partagés.</p>

@@ -796,6 +796,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v100-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        从 v1.0.0 或 v1.1.0-beta.1 升级
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1479,6 +1490,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v100-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        从 v1.0.0 或 v1.1.0-beta.1 升级
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1625,6 +1647,10 @@
 
 <h1 id="v1">迁移至 v1<a class="headerlink" href="#v1" title="Permanent link">&para;</a></h1>
 <p>KToolBox v1 对后端和 Python 库 API 都进行了不兼容升级。</p>
+<h2 id="v100-v110-beta1">从 v1.0.0 或 v1.1.0-beta.1 升级<a class="headerlink" href="#v100-v110-beta1" title="Permanent link">&para;</a></h2>
+<p>沿用原来的安装方式升级，然后重新打开同一个项目目录。保留 <code>ktoolbox.toml</code>、<code>.env</code>、<code>prod.env</code> 和 <code>.ktoolbox/</code>。仅升级版本无需重复执行下文的 v0 迁移，也不必转换下载目录。</p>
+<p>从 v1.0.0 升级：发布时间现在会考虑平台时区。要复用现有的 Kemono 目录结构，请保留原命名模板，并设置 <code>KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC</code>。如果已有的 Pawchive 目录使用了现在会变化的日期，请按<a href="../naming/">命名指南</a>查看转换预览后再移动文件。</p>
+<p>从 v1.1.0-beta.1 升级：保留当前时区与命名设置即可。仍可用的临时文件会自动处理；跳过已知缺失文件需要主动启用，且仅适用于 <a href="../commands/guide/">CLI 同步</a>。</p>
 <h2 id="_1">推荐迁移流程<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <ol>
 <li>备份旧配置和下载目录。</li>

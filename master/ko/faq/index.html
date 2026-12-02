@@ -1900,13 +1900,14 @@
 <li>API 설정에 계정 쿠키를 추가하지 마세요. API 요청은 사용하지 않습니다.</li>
 </ul>
 <p>리디렉션, 일반 <code>4xx</code> 응답, 충돌 및 잘못된 응답 데이터는 재시도하지 않습니다.</p>
+<p>Pawchive가 HTTP 429를 반환하면 작업이 대기한 뒤 재시도하도록 두세요. API 호출과 파일 다운로드는 서버의 <code>Retry-After</code>를 사용하며, 값이 없으면 대기 시간을 점차 늘립니다. 파일 서버의 429는 같은 프로세스의 새 파일 요청을 늦추지만 진행 중인 전송을 취소하지 않습니다. WebUI의 대화형 조회에서 한 번의 재시도에 10초 넘게 기다려야 하면, 기다리는 대신 재시도 가능한 오류를 표시합니다. 반복해서 새로고침하지 말고 잠시 후 다시 조회하세요.</p>
 <h2 id="403">파일 다운로드가 403을 반환하는 이유는 무엇인가요?<a class="headerlink" href="#403" title="Permanent link">&para;</a></h2>
 <p>파일 호스트가 특정 자산에 세션을 요구하면 다운로더 전용 키를 설정하세요.</p>
 <div class="highlight"><pre><span></span><code>KTOOLBOX_DOWNLOADER__SESSION_KEY=xxxxx
 </code></pre></div>
 <p>쿠키는 파일 다운로드 요청에만 적용되고 Pawchive API 요청으로 전송되지 않습니다. <code>.env</code>와 <code>prod.env</code>를 비밀을 포함한 로컬 파일로 취급하고 커밋하지 마세요.</p>
 <h2 id="_3">중단된 다운로드를 재개하려면 어떻게 하나요?<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p>같은 명령을 다시 실행하세요. KToolBox는 완료된 대상 파일을 건너뜁니다. <code>downloader.temp_suffix</code>가 있는 미완료 파일이 있고 서버가 범위를 지원하면 남은 바이트를 요청하고 합친 크기를 검증합니다.</p>
+<p>같은 명령을 다시 실행하세요. 일반 다운로드는 완료된 대상 파일을 건너뜁니다. <code>downloader.temp_suffix</code>가 붙은 미완료 파일이 있고 서버가 Range를 지원하면, 남은 바이트를 요청하고 합친 파일 크기를 확인합니다. <a href="../about-pawchive/">Pawchive 임시 파일</a>은 중간부터 이어받을 수 없습니다.</p>
 <h2 id="_4">표지나 첨부 파일을 비활성화하려면 어떻게 하나요?<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code># 첨부 파일만.
 KTOOLBOX_JOB__DOWNLOAD_FILE=False

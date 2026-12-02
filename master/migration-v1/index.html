@@ -796,6 +796,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#upgrading-from-v100-or-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrading from v1.0.0 or v1.1.0-beta.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recommended-migration-path" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1479,6 +1490,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#upgrading-from-v100-or-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrading from v1.0.0 or v1.1.0-beta.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recommended-migration-path" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1625,6 +1647,10 @@
 
 <h1 id="migrating-to-v1">Migrating to v1<a class="headerlink" href="#migrating-to-v1" title="Permanent link">&para;</a></h1>
 <p>KToolBox v1 is a breaking backend and library-API release.</p>
+<h2 id="upgrading-from-v100-or-v110-beta1">Upgrading from v1.0.0 or v1.1.0-beta.1<a class="headerlink" href="#upgrading-from-v100-or-v110-beta1" title="Permanent link">&para;</a></h2>
+<p>Upgrade using the same installation method and reopen the same project directory. Keep <code>ktoolbox.toml</code>, <code>.env</code>, <code>prod.env</code>, and <code>.ktoolbox/</code>. There is no need to repeat the v0 migration below or to convert your downloads just because you upgrade.</p>
+<p>From v1.0.0: publication times now account for the platform’s timezone. If you want to reuse an existing Kemono layout, keep its original naming templates and set <code>KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC</code>. If an existing Pawchive layout used dates that now differ, review a preview in the <a href="../naming/">naming guide</a> before moving files.</p>
+<p>From v1.1.0-beta.1: keep your current timezone and naming settings. Available temporary files are handled automatically; skipping previously missing files remains opt-in and applies only to <a href="../commands/guide/">CLI synchronization</a>.</p>
 <h2 id="recommended-migration-path">Recommended migration path<a class="headerlink" href="#recommended-migration-path" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Back up the old configuration and download directories.</li>

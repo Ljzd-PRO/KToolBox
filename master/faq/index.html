@@ -1900,13 +1900,14 @@
 <li>Do not add an account cookie to API settings; API requests do not use one.</li>
 </ul>
 <p>Redirects, ordinary <code>4xx</code> responses, conflicts, and invalid response data are not retried.</p>
+<p>If Pawchive returns HTTP 429, let the task wait before retrying. API calls and file downloads use the server’s <code>Retry-After</code> when available, or wait progressively longer when it is missing. A file-server 429 delays new file requests in the same process; it does not cancel transfers already in progress. Interactive WebUI lookups report the retryable error instead of waiting more than ten seconds for a single retry delay. Wait and try the lookup again rather than refreshing repeatedly.</p>
 <h2 id="why-do-file-downloads-return-403">Why do file downloads return 403?<a class="headerlink" href="#why-do-file-downloads-return-403" title="Permanent link">&para;</a></h2>
 <p>If the file host requires a session for a specific asset, set the downloader-only key:</p>
 <div class="highlight"><pre><span></span><code>KTOOLBOX_DOWNLOADER__SESSION_KEY=xxxxx
 </code></pre></div>
 <p>The cookie is scoped to file download requests and is not sent to Pawchive API requests. Treat <code>.env</code> and <code>prod.env</code> as secret-bearing local files and do not commit them.</p>
 <h2 id="how-do-i-resume-an-interrupted-download">How do I resume an interrupted download?<a class="headerlink" href="#how-do-i-resume-an-interrupted-download" title="Permanent link">&para;</a></h2>
-<p>Run the same command again. KToolBox skips complete destination files. If an incomplete file with <code>downloader.temp_suffix</code> exists and the server supports ranges, the downloader requests the remaining bytes and validates the combined size.</p>
+<p>Run the same command again. For ordinary downloads, KToolBox skips complete destination files. If an incomplete file with <code>downloader.temp_suffix</code> exists and the server supports ranges, KToolBox requests the remaining bytes and validates the combined size. <a href="../about-pawchive/">Pawchive temporary files</a> cannot resume partway through.</p>
 <h2 id="how-do-i-disable-covers-or-attachments">How do I disable covers or attachments?<a class="headerlink" href="#how-do-i-disable-covers-or-attachments" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code># Attachments only.
 KTOOLBOX_JOB__DOWNLOAD_FILE=False

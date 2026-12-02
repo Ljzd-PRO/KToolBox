@@ -796,6 +796,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#mettre-a-niveau-depuis-v100-ou-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mettre à niveau depuis v1.0.0 ou v1.1.0-beta.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#parcours-de-migration-recommande" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1479,6 +1490,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#mettre-a-niveau-depuis-v100-ou-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mettre à niveau depuis v1.0.0 ou v1.1.0-beta.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#parcours-de-migration-recommande" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1625,6 +1647,10 @@
 
 <h1 id="migration-vers-v1">Migration vers v1<a class="headerlink" href="#migration-vers-v1" title="Permanent link">&para;</a></h1>
 <p>KToolBox v1 introduit des changements incompatibles du serveur et de l'API de la bibliothèque.</p>
+<h2 id="mettre-a-niveau-depuis-v100-ou-v110-beta1">Mettre à niveau depuis v1.0.0 ou v1.1.0-beta.1<a class="headerlink" href="#mettre-a-niveau-depuis-v100-ou-v110-beta1" title="Permanent link">&para;</a></h2>
+<p>Utilisez la même méthode d’installation pour la mise à niveau, puis rouvrez le même répertoire de projet. Conservez <code>ktoolbox.toml</code>, <code>.env</code>, <code>prod.env</code> et <code>.ktoolbox/</code>. La mise à niveau seule n’exige ni de répéter la migration depuis v0 décrite ci-dessous, ni de convertir les téléchargements.</p>
+<p>Depuis v1.0.0 : les heures de publication tiennent désormais compte du fuseau horaire de la plateforme. Pour réutiliser une arborescence Kemono existante, gardez ses modèles de nommage d’origine et définissez <code>KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC</code>. Si les dates utilisées dans une arborescence Pawchive existante changent, consultez l’aperçu de la conversion en suivant le <a href="../naming/">guide de nommage</a> avant de déplacer des fichiers.</p>
+<p>Depuis v1.1.0-beta.1 : conservez vos réglages de fuseau horaire et de nommage. Les fichiers temporaires encore disponibles sont traités automatiquement. L’exclusion des fichiers déjà signalés manquants est facultative et s’applique uniquement à la <a href="../commands/guide/">synchronisation en ligne de commande</a>.</p>
 <h2 id="parcours-de-migration-recommande">Parcours de migration recommandé<a class="headerlink" href="#parcours-de-migration-recommande" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Sauvegardez l'ancienne configuration et les répertoires téléchargés.</li>

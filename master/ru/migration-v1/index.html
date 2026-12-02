@@ -796,6 +796,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v100-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Обновление с v1.0.0 или v1.1.0-beta.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1479,6 +1490,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v100-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Обновление с v1.0.0 или v1.1.0-beta.1
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1625,6 +1647,10 @@
 
 <h1 id="v1">Переход на v1<a class="headerlink" href="#v1" title="Permanent link">&para;</a></h1>
 <p>KToolBox v1 содержит несовместимые изменения сервера и библиотечного API.</p>
+<h2 id="v100-v110-beta1">Обновление с v1.0.0 или v1.1.0-beta.1<a class="headerlink" href="#v100-v110-beta1" title="Permanent link">&para;</a></h2>
+<p>Обновите программу тем же способом, которым устанавливали её, и снова откройте тот же каталог проекта. Сохраните <code>ktoolbox.toml</code>, <code>.env</code>, <code>prod.env</code> и <code>.ktoolbox/</code>. Само обновление не требует ни повторять описанный ниже переход с v0, ни преобразовывать скачанные файлы.</p>
+<p>При обновлении с v1.0.0 время публикации теперь учитывает часовой пояс платформы. Чтобы использовать существующую структуру Kemono, сохраните исходные шаблоны имён и задайте <code>KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC</code>. Если даты в существующих путях Pawchive изменятся, перед перемещением файлов проверьте предварительный просмотр преобразования по <a href="../naming/">руководству по именованию</a>.</p>
+<p>При обновлении с v1.1.0-beta.1 сохраните текущие настройки часовых поясов и имён. Доступные временные файлы обрабатываются автоматически. Пропуск файлов с подтверждённым отсутствием нужно включать явно, и он доступен только при <a href="../commands/guide/">синхронизации через CLI</a>.</p>
 <h2 id="_1">Рекомендуемый путь миграции<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Создайте резервные копии старой конфигурации и каталогов загрузок.</li>

@@ -1900,13 +1900,14 @@
 <li>不要在 API 設定中加入帳號 Cookie；API 請求不使用它。</li>
 </ul>
 <p>重新導向、一般 <code>4xx</code> 回應、衝突和無效回應資料不會重試。</p>
+<p>Pawchive 傳回 HTTP 429 時，請讓工作等待後再重試。API 呼叫和檔案下載會使用伺服器提供的 <code>Retry-After</code>；沒有該值時會逐步延長等待。檔案伺服器傳回 429 會延後同一行程中的新檔案請求，不會取消傳輸中的檔案。WebUI 的互動式查詢若單次重試需等待超過十秒，會直接回報可重試的錯誤。請稍後再查，不要反覆重新整理。</p>
 <h2 id="403">為什麼檔案下載會傳回 403？<a class="headerlink" href="#403" title="Permanent link">&para;</a></h2>
 <p>如果檔案主機要求特定資源的工作階段，請設定僅供下載器使用的金鑰：</p>
 <div class="highlight"><pre><span></span><code>KTOOLBOX_DOWNLOADER__SESSION_KEY=xxxxx
 </code></pre></div>
 <p>Cookie 只限於檔案下載請求，不會傳送到 Pawchive API 請求。請將 <code>.env</code> 和 <code>prod.env</code> 視為含有機密的本機檔案，不要提交它們。</p>
 <h2 id="_3">如何續傳中斷的下載？<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
-<p>重新執行相同命令。KToolBox 會略過完整的目的檔案。如果存在帶 <code>downloader.temp_suffix</code> 的未完成檔案，且伺服器支援範圍請求，下載器會請求剩餘位元組並驗證合併後的大小。</p>
+<p>重新執行相同命令。一般下載會略過已完成的目標檔案。若有帶 <code>downloader.temp_suffix</code> 的未完成檔案且伺服器支援 Range，KToolBox 會請求剩餘位元組並驗證合併後大小。<a href="../about-pawchive/">Pawchive 暫時檔案</a>不支援斷點續傳。</p>
 <h2 id="_4">如何停用封面或附件？<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code># 只下載附件。
 KTOOLBOX_JOB__DOWNLOAD_FILE=False

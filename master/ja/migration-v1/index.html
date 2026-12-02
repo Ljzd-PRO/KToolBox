@@ -796,6 +796,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v100-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v1.0.0 または v1.1.0-beta.1 からの更新
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1479,6 +1490,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#v100-v110-beta1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        v1.0.0 または v1.1.0-beta.1 からの更新
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1625,6 +1647,10 @@
 
 <h1 id="v1">v1 への移行<a class="headerlink" href="#v1" title="Permanent link">&para;</a></h1>
 <p>KToolBox v1 は、バックエンドとライブラリ API に互換性のない変更を含むリリースです。</p>
+<h2 id="v100-v110-beta1">v1.0.0 または v1.1.0-beta.1 からの更新<a class="headerlink" href="#v100-v110-beta1" title="Permanent link">&para;</a></h2>
+<p>以前と同じ方法で更新し、同じプロジェクトディレクトリを開き直します。<code>ktoolbox.toml</code>、<code>.env</code>、<code>prod.env</code>、<code>.ktoolbox/</code> は残してください。更新だけであれば、以下の v0 移行をやり直したり、ダウンロード済みのディレクトリを変換したりする必要はありません。</p>
+<p>v1.0.0 から更新する場合：公開時刻にプラットフォームのタイムゾーンが反映されます。既存の Kemono のディレクトリ構成を使い続けるには、元の命名テンプレートを維持し、<code>KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC</code> を設定してください。既存の Pawchive ディレクトリの日付が変わる場合は、ファイルを移動する前に<a href="../naming/">命名ガイド</a>に従って変換内容をプレビューしてください。</p>
+<p>v1.1.0-beta.1 から更新する場合：現在のタイムゾーンと命名設定をそのまま使えます。利用可能な一時ファイルは自動で処理されます。不足が確認済みのファイルのスキップは、<a href="../commands/guide/">CLI 同期</a>で明示的に指定したときだけ有効です。</p>
 <h2 id="_1">推奨する移行手順<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h2>
 <ol>
 <li>古い設定とダウンロード先をバックアップします。</li>

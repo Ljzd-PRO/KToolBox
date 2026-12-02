@@ -1900,13 +1900,14 @@
 <li>N'ajoutez pas de cookie de compte aux réglages de l'API ; les requêtes d'API n'en utilisent pas.</li>
 </ul>
 <p>Les redirections, réponses <code>4xx</code> ordinaires, conflits et données de réponse incorrectes ne sont pas retentés.</p>
+<p>Si Pawchive renvoie HTTP 429, laissez la tâche attendre avant de réessayer. Les appels API et les téléchargements utilisent le <code>Retry-After</code> du serveur lorsqu’il est fourni, ou augmentent progressivement le délai sinon. Un 429 du serveur de fichiers retarde les nouvelles requêtes de fichiers dans le même processus, sans interrompre les transferts en cours. Une consultation interactive dans la WebUI signale une erreur réessayable plutôt que d’attendre plus de dix secondes avant une nouvelle tentative. Patientez avant de relancer la consultation, sans actualiser la page en boucle.</p>
 <h2 id="pourquoi-les-telechargements-renvoient-ils-403">Pourquoi les téléchargements renvoient-ils 403 ?<a class="headerlink" href="#pourquoi-les-telechargements-renvoient-ils-403" title="Permanent link">&para;</a></h2>
 <p>Si le serveur de fichiers exige une session pour une ressource donnée, définissez la clé réservée au téléchargeur :</p>
 <div class="highlight"><pre><span></span><code>KTOOLBOX_DOWNLOADER__SESSION_KEY=xxxxx
 </code></pre></div>
 <p>Le cookie est limité aux requêtes de téléchargement et n'est pas envoyé à l'API Pawchive. Traitez <code>.env</code> et <code>prod.env</code> comme des fichiers locaux contenant des secrets et ne les validez pas dans le dépôt.</p>
 <h2 id="comment-reprendre-un-telechargement-interrompu">Comment reprendre un téléchargement interrompu ?<a class="headerlink" href="#comment-reprendre-un-telechargement-interrompu" title="Permanent link">&para;</a></h2>
-<p>Relancez la même commande. KToolBox ignore les fichiers de destination complets. Si un fichier incomplet avec <code>downloader.temp_suffix</code> existe et que le serveur accepte les plages, le téléchargeur demande les octets restants et valide la taille combinée.</p>
+<p>Relancez la même commande. Pour les téléchargements ordinaires, KToolBox ignore les fichiers de destination complets. Si un fichier incomplet portant le suffixe <code>downloader.temp_suffix</code> existe et si le serveur accepte les plages d’octets, KToolBox demande les octets restants et vérifie la taille finale. Les <a href="../about-pawchive/">fichiers temporaires de Pawchive</a> ne prennent pas en charge la reprise en cours de transfert.</p>
 <h2 id="comment-desactiver-les-couvertures-ou-les-pieces-jointes">Comment désactiver les couvertures ou les pièces jointes ?<a class="headerlink" href="#comment-desactiver-les-couvertures-ou-les-pieces-jointes" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code># Pièces jointes uniquement.
 KTOOLBOX_JOB__DOWNLOAD_FILE=False
