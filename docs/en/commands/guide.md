@@ -38,7 +38,7 @@ Without `--output`, KToolBox uses the project's default download location. Pass 
 
 Use `--revision-id` to select one revision. KToolBox fetches the revision list and matches that ID because Pawchive has no single-revision detail endpoint. Set `KTOOLBOX_JOB__INCLUDE_REVISIONS=True` to include all revisions when downloading the current post.
 
-Rerun the same command after an interruption. Complete files are skipped and compatible temporary files resume through HTTP Range requests. Explicit `download` does not apply synchronization blockers.
+Rerun the same command after an interruption. Ordinary downloads skip complete files and resume compatible partial files through HTTP Range requests. [Pawchive temporary files](../about-pawchive.md) restart from the beginning if the link is still usable. Explicit `download` does not apply synchronization blockers.
 
 ## Synchronize creators
 
@@ -63,7 +63,7 @@ Each creator is stored as `Creator name [service-creator_id]`. Creator producers
 
 One creator failure does not discard completed work from other creators. Failed creators keep their previous index, and the final command exits with status `1` after printing a summary.
 
-If a sync fails, the summary separates ordinary file-server 404s, retryable failures, and other failures. Read the log for the post ID and file path. To avoid requesting files that the server already reported missing in the past seven days, run `ktoolbox sync fanbox:123 --skip-missing`. A skipped file is not a failure, but a new 404 still gives exit status `1`. Leave out `--skip-missing` to recheck the files immediately. Temporary download links and 404s from proxies or redirects are not remembered.
+If a sync fails, the summary separates ordinary file-download HTTP 404s, retryable failures, and other failures. Read the log for the post ID and file path. CLI sync remembers direct file-server 404s for the current project even without `--skip-missing`, but normally rechecks those files. Run `ktoolbox sync fanbox:123 --skip-missing` to skip files confirmed missing in the past seven days. Skips are counted separately and do not cause an error exit; a 404 received on the current run still gives exit status `1`. Omit the option to recheck immediately. Temporary-file failures and 404s from a configured download reverse proxy or after a redirect are not remembered.
 
 ## Maintain a roster
 

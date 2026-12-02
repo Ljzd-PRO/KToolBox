@@ -38,7 +38,7 @@ Sans `--output`, KToolBox utilise l’emplacement de téléchargement par défau
 
 Utilisez `--revision-id` pour sélectionner une révision. KToolBox récupère la liste des révisions et recherche cet ID, car Pawchive ne possède aucun point d'accès aux détails d'une seule révision. Définissez `KTOOLBOX_JOB__INCLUDE_REVISIONS=True` pour inclure toutes les révisions lors du téléchargement de la publication actuelle.
 
-Relancez la même commande après une interruption. Les fichiers complets sont ignorés et les fichiers temporaires compatibles reprennent grâce aux requêtes HTTP Range. La commande explicite `download` n'applique pas les règles d'exclusion de la synchronisation.
+Relancez la même commande après une interruption. Les téléchargements ordinaires ignorent les fichiers complets et reprennent les fichiers partiels compatibles grâce aux requêtes HTTP Range. Les [fichiers temporaires de Pawchive](../about-pawchive.md) sont téléchargés de nouveau depuis le début si le lien est toujours utilisable. La commande explicite `download` n’applique pas les règles d’exclusion de la synchronisation.
 
 ## Synchroniser les créateurs
 
@@ -63,7 +63,7 @@ Chaque créateur est stocké sous la forme `Creator name [service-creator_id]`. 
 
 L'échec d'un créateur n'efface pas le travail terminé pour les autres. Les créateurs en échec conservent leur index précédent et la commande finale se termine avec l'état `1` après avoir affiché un résumé.
 
-En cas d’échec de la synchronisation, le bilan distingue les réponses 404 du serveur de fichiers ordinaire, les échecs pouvant être retentés et les autres échecs. Le journal indique l’identifiant de la publication et le chemin du fichier. Utilisez `ktoolbox sync fanbox:123 --skip-missing` pour ignorer les fichiers signalés manquants au cours des sept derniers jours. Un fichier ignoré ne compte pas comme un échec, mais une nouvelle réponse 404 donne le code de sortie `1`. Omettez `--skip-missing` pour vérifier à nouveau les fichiers immédiatement. Les liens temporaires et les réponses 404 issues d’un proxy ou d’une redirection ne sont pas mémorisés.
+En cas d’échec, le bilan distingue les réponses HTTP 404 des téléchargements ordinaires, les échecs pouvant être retentés et les autres échecs. Le journal indique l’identifiant de la publication et le chemin du fichier. La synchronisation en ligne de commande mémorise dans le projet les réponses 404 obtenues directement auprès du serveur de fichiers, même sans `--skip-missing`, mais revérifie ces fichiers par défaut. Lancez `ktoolbox sync fanbox:123 --skip-missing` pour ignorer les fichiers signalés manquants dans les sept derniers jours. Les fichiers ignorés sont comptés à part et ne provoquent pas d’échec ; une réponse 404 reçue pendant l’exécution en cours donne toujours le code de sortie `1`. Omettez l’option pour revérifier immédiatement. Les échecs de fichiers temporaires et les réponses 404 du proxy inverse de téléchargement configuré ou obtenues après une redirection ne sont pas mémorisés.
 
 ## Gérer une liste de créateurs
 

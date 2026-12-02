@@ -1,14 +1,38 @@
-# Unreleased
+# KToolBox v1.1.0
+
+The first stable release since v1.0.0 improves compatibility with existing download layouts and makes Pawchive synchronization more reliable. It includes the migration and packaging fixes from v1.1.0-beta.1 alongside the changes below.
+
+## Added
+
+- Add a Service-aware publication-time policy for directory and file naming, date filters, and automatic-sync fallback windows. Fanbox defaults to `Asia/Tokyo`, Patreon to `UTC`, and raw timestamps remain unchanged in `post.json` ([#390](https://github.com/Ljzd-PRO/KToolBox/issues/390)).
+- Show the target timezone in WebUI and expose effective timestamps in CLI, WebUI, and MCP. Write the detected host timezone only when creating a new project; existing projects without a target setting continue to use `UTC`.
+- Add opt-in `sync --skip-missing` for direct file-server HTTP 404s recorded in the current project in the past seven days. Ordinary sync still checks every candidate; a new 404 is still a failure ([#401](https://github.com/Ljzd-PRO/KToolBox/issues/401)).
+
+## Changed
+
+- Lead with WebUI in the multilingual documentation and keep the CLI and Python API references available.
+- Support the full Python 3.10 through 3.14 range, including the optional terminal UI on Windows. Windows x86 standalone builds embed Python 3.13 and use standard `asyncio`.
+- Build wheel, source archive, six standalone architecture archives, and `SHA256SUMS` from version tags. Manual branch builds no longer publish to PyPI, and WinGet uses the Windows x64 asset explicitly.
 
 ## Fixed
 
-- Break down CLI sync failures into HTTP 404, retryable, and other failures, and identify the affected work and file in the log. Use `sync --skip-missing` to skip direct file-server 404s already recorded by the project in the past seven days; ordinary sync still checks every candidate file ([#401](https://github.com/Ljzd-PRO/KToolBox/issues/401)).
-- Download available temporary Pawchive files automatically in CLI, WebUI, and scheduled tasks. Keep permanent attachment numbering and resume behavior unchanged; report expired files or output conflicts without overwriting existing files ([#393](https://github.com/Ljzd-PRO/KToolBox/issues/393)).
+- Restore `.` / `./` attachment layouts in project naming and legacy migration. Keep the cover, metadata, and unrelated files in place when converting flat layouts; validate resumed or rolled-back moves after parent-directory renames ([#389](https://github.com/Ljzd-PRO/KToolBox/issues/389)).
+- Normalize timezone-less publication dates before formatting paths or filtering works. Existing Kemono UTC layouts can be reused with the original templates and a UTC target; review the conversion preview before moving Pawchive directories generated with raw dates ([#390](https://github.com/Ljzd-PRO/KToolBox/issues/390)).
+- Break down CLI sync failures into HTTP 404, retryable, and other failures, and identify the affected work and file in the log ([#401](https://github.com/Ljzd-PRO/KToolBox/issues/401)).
+- Download available temporary Pawchive files automatically in CLI, WebUI, and scheduled tasks. Refresh unavailable links or use a permanent file when available. Preserve file identity across temporary-to-permanent transitions, and report expired files or output conflicts without overwriting existing files ([#393](https://github.com/Ljzd-PRO/KToolBox/issues/393)).
 - Keep WebUI route updates synchronous so sidebar navigation and task creation render the destination without requiring a browser refresh ([#397](https://github.com/Ljzd-PRO/KToolBox/issues/397)).
-- Keep comments at the top of `ktoolbox.toml` in place when the project configuration is saved with tomlkit 0.15.2, which wrote `blockers = []` and `automatic_sync = []` above them. Empty creator, blocker and automatic sync lists are left out of the file, as they were with earlier tomlkit releases.
-- Back off properly after HTTP 429 (Too Many Requests) instead of retrying at a fixed interval ([#398](https://github.com/Ljzd-PRO/KToolBox/issues/398)).
-  - When the file server rate-limits a download, all downloads pause for the server's `Retry-After`, or for `retry_interval` doubled each time the limit is hit again (at most 5 minutes per pause), so the limit can clear instead of being hit again.
-  - Pawchive API requests back off the same way. WebUI pages and MCP tools report the rate limit instead of waiting more than 10 seconds.
+- Stop an idle render loop in the WebUI naming editor, one confirmed cause of the reported WebUI slowdown ([#395](https://github.com/Ljzd-PRO/KToolBox/issues/395), [#406](https://github.com/Ljzd-PRO/KToolBox/pull/406)).
+- Preserve comments at the top of `ktoolbox.toml` when saving with tomlkit 0.15.2. Empty creator, ignore-rule, and automatic-sync lists are omitted as before ([#402](https://github.com/Ljzd-PRO/KToolBox/pull/402)).
+- Respect `Retry-After` on HTTP 429 and use bounded exponential backoff when it is absent. Delay new file requests made by the process without interrupting active transfers. Interactive WebUI and MCP requests report the limit instead of starting a wait longer than ten seconds ([#398](https://github.com/Ljzd-PRO/KToolBox/issues/398), [#400](https://github.com/Ljzd-PRO/KToolBox/pull/400)).
+- Handle the event-loop policy deprecation when initializing optional optimized loops on Python 3.14. Keep the original startup error visible if an embedded WebUI exits early.
+
+## Security
+
+- Update WebUI's authentication dependencies and enforce the same minimum versions for wheel and pip installations: Authlib 1.9.3 and joserfc 1.7.6 ([#399](https://github.com/Ljzd-PRO/KToolBox/pull/399)).
+
+**Full Changelog**: https://github.com/Ljzd-PRO/KToolBox/compare/v1.0.0...v1.1.0
+
+**Changes since beta**: https://github.com/Ljzd-PRO/KToolBox/compare/v1.1.0-beta.1...v1.1.0
 
 # KToolBox v1.1.0-beta.1
 
@@ -47,7 +71,7 @@ This beta validates the first post-v1 migration fixes before the next stable rel
 KToolBox v1 is a breaking release that moves the project to Pawchive as its only supported backend.
 
 > [!WARNING]
-> This first v1 release has not yet received sufficient real-world validation. Back up existing configuration and downloads, begin with a bounded task, and review the [release notes and migration checklist](RELEASE_NOTES.md) before upgrading.
+> This first v1 release has not yet received sufficient real-world validation. Back up existing configuration and downloads, begin with a bounded task, and review the [v1.0.0 release notes and migration checklist](https://github.com/Ljzd-PRO/KToolBox/blob/v1.0.0/RELEASE_NOTES.md) before upgrading.
 
 ## Breaking changes
 

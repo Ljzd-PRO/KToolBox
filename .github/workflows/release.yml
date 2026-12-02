@@ -72,6 +72,7 @@ jobs:
           prerelease: ${{ contains(github.ref, 'beta') }}
 
   publish-python:
+    if: startsWith(github.ref, 'refs/tags/')
     needs:
       - release
     uses: ./.github/workflows/python-publish.yml

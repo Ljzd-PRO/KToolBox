@@ -7,6 +7,7 @@ from pydantic.json_schema import SkipJsonSchema
 from ktoolbox._enum import PostFileTypeEnum
 from ktoolbox.api.generated import Post
 from ktoolbox.job.temporary import TemporaryFile
+from ktoolbox.job.temporary_layout import FileReceipt
 from ktoolbox.model import BaseKToolBoxData
 
 __all__ = ["Job", "JobListData", "CreatorIndices"]
@@ -30,6 +31,8 @@ class Job(BaseModel):
     post: Post | None = None
     """Post object"""
     temporary: SkipJsonSchema[TemporaryFile | None] = Field(default=None, exclude=True, repr=False)
+    file_receipt: SkipJsonSchema[FileReceipt | None] = Field(default=None, exclude=True, repr=False)
+    file_output_conflict: SkipJsonSchema[bool] = Field(default=False, exclude=True, repr=False)
 
 
 # class JobList(Job, UserList[Job]):

@@ -60,18 +60,18 @@ jobs:
           echo "asset_url=https://github.com/${{ github.repository }}/releases/download/$RELEASE/KToolBox-$RELEASE-win-x64.exe" >> $GITHUB_OUTPUT
 
       - name: Find and copy EXE to dist/
+        env:
+          ASSET_NAME: ${{ steps.set_release_vars.outputs.asset_name }}
         run: |
+          set -euo pipefail
           mkdir -p dist
-          EXE_PATH=$(find ./artifacts -type f -iname "KToolBox*.exe" -print -quit)
-          if [ -z "$EXE_PATH" ]; then
-            EXE_PATH=$(find ./artifacts -type f -iname "*.exe" -print -quit)
-          fi
-          if [ -z "$EXE_PATH" ]; then
-            echo "No .exe artifact found" >&2
+          EXE_PATH=./artifacts/ktoolbox-Windows-x64/ktoolbox.exe
+          if [ ! -f "$EXE_PATH" ]; then
+            echo "Windows x64 executable artifact not found" >&2
             exit 1
           fi
           echo "Found exe: $EXE_PATH"
-          cp "$EXE_PATH" "dist/${{ steps.set_release_vars.outputs.asset_name }}"
+          cp "$EXE_PATH" "dist/$ASSET_NAME"
 
       - name: Create release and upload executable
         if: github.event_name == 'workflow_dispatch'
@@ -94,7 +94,6 @@ jobs:
     name: Submit/Update WinGet manifest via wingetcreate
     runs-on: windows-latest
     needs: fetch-exe
-    if: always()
 
     env:
       RELEASE_TAG: ${{ needs.fetch-exe.outputs.release_tag }}

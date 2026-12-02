@@ -1,6 +1,6 @@
 [project]
 name = "ktoolbox"
-version = "v1.1.0-beta.1"
+version = "v1.1.0"
 description = "An asynchronous CLI and typed Python client for downloading public Pawchive posts"
 authors = [{ name = "Ljzd-PRO", email = "me@ljzd.link" }]
 readme = "README.md"
@@ -28,7 +28,7 @@ keywords = ["pawchive", "cli-app", "downloader", "asyncio", "pydantic", "os-inde
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Topic :: Terminals",
 ]
 
@@ -51,6 +51,7 @@ urwid = [
 webui = [
     "aiosqlite>=0.20,<1.0",
     "argon2-cffi>=23.1,<26.0",
+    "authlib>=1.9.3",
     "cryptography>=45.0.1,<49.0",
     "docstring-parser>=0.16,<1.0",
     "docutils>=0.21,<0.23",
@@ -58,6 +59,7 @@ webui = [
     "filelock>=3.18,<4.0",
     "uvicorn>=0.34,<1.0",
     "fastmcp (>=3.4,<4)",
+    "joserfc>=1.7.6",
     "pyyaml (>=6,<7)",
     "pillow (>=10.2,<12)",
 ]

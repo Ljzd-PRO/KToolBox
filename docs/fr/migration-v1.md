@@ -2,6 +2,14 @@
 
 KToolBox v1 introduit des changements incompatibles du serveur et de l'API de la bibliothèque.
 
+## Mettre à niveau depuis v1.0.0 ou v1.1.0-beta.1
+
+Utilisez la même méthode d’installation pour la mise à niveau, puis rouvrez le même répertoire de projet. Conservez `ktoolbox.toml`, `.env`, `prod.env` et `.ktoolbox/`. La mise à niveau seule n’exige ni de répéter la migration depuis v0 décrite ci-dessous, ni de convertir les téléchargements.
+
+Depuis v1.0.0 : les heures de publication tiennent désormais compte du fuseau horaire de la plateforme. Pour réutiliser une arborescence Kemono existante, gardez ses modèles de nommage d’origine et définissez `KTOOLBOX_PUBLISHED_TIME__TARGET_TIMEZONE=UTC`. Si les dates utilisées dans une arborescence Pawchive existante changent, consultez l’aperçu de la conversion en suivant le [guide de nommage](naming.md) avant de déplacer des fichiers.
+
+Depuis v1.1.0-beta.1 : conservez vos réglages de fuseau horaire et de nommage. Les fichiers temporaires encore disponibles sont traités automatiquement. L’exclusion des fichiers déjà signalés manquants est facultative et s’applique uniquement à la [synchronisation en ligne de commande](commands/guide.md).
+
 ## Parcours de migration recommandé
 
 1. Sauvegardez l'ancienne configuration et les répertoires téléchargés.

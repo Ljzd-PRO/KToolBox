@@ -17,6 +17,8 @@ The CLI reports typed Pawchive failures rather than returning a partially parsed
 
 Redirects, ordinary `4xx` responses, conflicts, and invalid response data are not retried.
 
+If Pawchive returns HTTP 429, let the task wait before retrying. API calls and file downloads use the server’s `Retry-After` when available, or wait progressively longer when it is missing. A file-server 429 delays new file requests in the same process; it does not cancel transfers already in progress. Interactive WebUI lookups report the retryable error instead of waiting more than ten seconds for a single retry delay. Wait and try the lookup again rather than refreshing repeatedly.
+
 ## Why do file downloads return 403?
 
 If the file host requires a session for a specific asset, set the downloader-only key:
@@ -29,7 +31,7 @@ The cookie is scoped to file download requests and is not sent to Pawchive API r
 
 ## How do I resume an interrupted download?
 
-Run the same command again. KToolBox skips complete destination files. If an incomplete file with `downloader.temp_suffix` exists and the server supports ranges, the downloader requests the remaining bytes and validates the combined size.
+Run the same command again. For ordinary downloads, KToolBox skips complete destination files. If an incomplete file with `downloader.temp_suffix` exists and the server supports ranges, KToolBox requests the remaining bytes and validates the combined size. [Pawchive temporary files](about-pawchive.md) cannot resume partway through.
 
 ## How do I disable covers or attachments?
 

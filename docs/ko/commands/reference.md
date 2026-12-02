@@ -69,6 +69,7 @@ Pawchive 게시물 URL 또는 `--service`, `--creator-id`, `--post-id`를 모두
 | `--length` | 정수 | 모두 | 크리에이터별 최대 허용 게시물 수. |
 | `--keywords` | 반복 문자열 | 환경 설정 | 값 중 하나를 포함하는 제목 포함. |
 | `--keywords-exclude` | 반복 문자열 | 환경 설정 | 사용 중단된 제목 제외 호환성 입력. |
+| `--skip-missing` | 불리언 | 비활성화 | 현재 프로젝트에서 최근 7일 이내에 파일 서버에 직접 요청해 HTTP 404로 누락이 확인된 파일을 건너뜁니다. 옵션을 생략하면 다시 확인합니다. |
 
 `job.creator_concurrency`는 크리에이터 생산을 제한하고 `job.count`는 공유 파일 작업자를 제한합니다.
 

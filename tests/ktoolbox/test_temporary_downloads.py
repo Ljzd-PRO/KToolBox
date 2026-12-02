@@ -13,6 +13,7 @@ from ktoolbox._enum import RetCodeEnum
 from ktoolbox.action.job import create_job_from_post
 from ktoolbox.api.client import PawchiveClient
 from ktoolbox.api.generated import Post
+from ktoolbox.cli_app import run_cli
 from ktoolbox.configuration import config
 from ktoolbox.downloader import Downloader
 from ktoolbox.downloader.temporary import TemporaryDownloader, TemporaryOutputConflict
@@ -295,6 +296,153 @@ async def test_temporary_attachments_do_not_change_inline_image_numbers(tmp_path
     assert [job.alt_filename for job in old_jobs] == ["1.png", "2.png"]
     assert [job.alt_filename for job in new_jobs] == ["1.png", "2.png", "3.png"]
     assert new_jobs[-1].temporary is not None
+
+
+@respx.mock
+def test_sync_preserves_attachment_slots_across_transport_changes(tmp_path: Path) -> None:
+    config.downloader.use_bucket = False
+    root = "https://pawchive.pw/api/v1/fanbox/user/1"
+    respx.get(f"{root}/profile").respond(200, json={"id": "1", "service": "fanbox", "name": "Fixture"})
+    posts = respx.get(root, params={"o": "0"})
+    a = {"id": "a", "name": "a.png", "path": "/fixture/a.png"}
+    b = {"id": "b", "name": "b.png", "path": "/fixture/b.png"}
+    c = {"id": "c", "name": "c.png", "path": "/fixture/c.png"}
+    signed = "https://t2.pawchive.pw/d/a.png?token=never-persist"
+    deferred = {"id": "a", "name": "a.png", "deferred": True, "temp_download_url": signed}
+    file_root = "https://file.pawchive.pw/data/fixture"
+    file_a = respx.get(f"{file_root}/a.png").respond(404)
+    file_b = respx.get(f"{file_root}/b.png").respond(206, content=b"B")
+    file_c = respx.get(f"{file_root}/c.png").respond(206, content=b"C")
+    temporary = respx.get(signed).respond(200, content=b"A")
+    output = tmp_path / "output"
+    command = ["--plain", "--config", str(tmp_path / "ktoolbox.toml"), "sync", "fanbox:1", "-o", str(output)]
+
+    posts.respond(200, json=[{**WORK, "attachments": [a]}])
+    assert run_cli(command) == 1
+    posts.respond(200, json=[{**WORK, "attachments": [deferred, b]}])
+    assert run_cli([*command, "--skip-missing"]) == 0
+    file_a.respond(206, content=b"A")
+    posts.respond(200, json=[{**WORK, "attachments": [b, c, a]}])
+    assert run_cli([*command, "--skip-missing"]) == 0
+    assert file_a.call_count == file_b.call_count == file_c.call_count == temporary.call_count == 1
+    assert {file.name: file.read_bytes() for file in output.rglob("*.png")} == {
+        "1.png": b"B",
+        "2.png": b"A",
+        "4.png": b"C",
+    }
+    assert not any(b"never-persist" in file.read_bytes() for file in output.rglob("*.json"))
+
+
+@respx.mock
+async def test_local_receipt_survives_expired_url_but_does_not_trust_changed_bytes(tmp_path: Path) -> None:
+    signed = "https://t2.pawchive.pw/d/fixture.png"
+    file = {"id": "a", "name": "fixture.png", "deferred": True}
+    work = {**WORK, "attachments": [{**file, "temp_download_url": signed}]}
+    attachment = respx.get(signed).respond(200, content=b"correct")
+    detail = respx.get(DETAIL_URL).respond(200, json={**WORK, "attachments": [file]})
+
+    async def run() -> JobRunner:
+        jobs = await create_job_from_post(Post.model_validate(work), tmp_path, dump_post_data=False)
+        runner = JobRunner(job_list=jobs, progress=False)
+        await runner.start()
+        return runner
+
+    assert (await run()).summary.completed == 1
+    attachment.respond(410)
+    assert (await run()).summary.existed == 1
+    assert attachment.call_count == 1 and detail.call_count == 0
+    saved = tmp_path / "attachments" / "1.png"
+    saved.write_bytes(b"changed")
+    assert (await run()).summary.failed == 1
+    assert attachment.call_count == 2 and detail.call_count == 1
+    assert saved.read_bytes() == b"changed"
+
+
+@pytest.mark.parametrize(("occupied", "with_receipt"), [(False, True), (True, True), (False, False)])
+@respx.mock
+async def test_deferred_listing_can_resolve_to_permanent_path_without_overwrite(
+    tmp_path: Path, occupied: bool, with_receipt: bool
+) -> None:
+    config.downloader.use_bucket = False
+    config.downloader.reverse_proxy = "{}"
+    ref = {"id": "a", "name": "fixture.png"}
+    post = Post.model_validate({**WORK, "attachments": [{**ref, "deferred": True}]})
+    respx.get(DETAIL_URL).respond(200, json={**WORK, "attachments": [{**ref, "path": "/fixture/now-permanent.png"}]})
+    download = respx.get("https://file.pawchive.pw/data/fixture/now-permanent.png").respond(206, content=b"new")
+    target = tmp_path / "attachments" / "1.png"
+    if occupied:
+        target.parent.mkdir()
+        target.write_bytes(b"old")
+    jobs = await create_job_from_post(post, tmp_path)
+    if not with_receipt:
+        # An in-memory job can resolve and publish safely without persistent verification.
+        jobs[0].file_receipt = None
+    runner = JobRunner(job_list=jobs, progress=False)
+    assert await runner.start() == int(occupied)
+    assert download.calls.last.request.headers["Range"] == "bytes=0-"
+    assert target.read_bytes() == (b"old" if occupied else b"new")
+    assert not any(target.parent.glob(".ktoolbox-transfer-*"))
+
+
+@pytest.mark.parametrize("occupied", [False, True])
+@respx.mock
+def test_deferred_permanent_fallback_honors_missing_history_without_hiding_conflicts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], occupied: bool
+) -> None:
+    config.downloader.use_bucket = False
+    config.downloader.reverse_proxy = "{}"
+    creator = "https://pawchive.pw/api/v1/fanbox/user/1"
+    respx.get(f"{creator}/profile").respond(200, json={"id": "1", "service": "fanbox", "name": "Fixture"})
+    posts = respx.get(creator, params={"o": "0"})
+    ref = {"id": "a", "name": "a.png"}
+    permanent = {**WORK, "attachments": [{**ref, "path": "/fixture/a.png"}]}
+    posts.respond(200, json=[permanent])
+    respx.get(DETAIL_URL).respond(200, json=permanent)
+    download = respx.get("https://file.pawchive.pw/data/fixture/a.png").respond(404)
+    output = tmp_path / "output"
+    command = ["--plain", "--config", str(tmp_path / "ktoolbox.toml"), "sync", "fanbox:1", "-o", str(output)]
+
+    assert run_cli(command) == 1
+    capsys.readouterr()
+    attachments = next(output.rglob("attachments"))
+    target = attachments / "1.png"
+    if occupied:
+        target.write_bytes(b"unverified existing file")
+    posts.respond(200, json=[{**WORK, "attachments": [{**ref, "deferred": True}]}])
+
+    assert run_cli([*command, "--skip-missing"]) == int(occupied)
+    received = capsys.readouterr()
+    assert download.call_count == 1
+    assert not any(attachments.glob(".ktoolbox-transfer-*"))
+    if occupied:
+        assert target.read_bytes() == b"unverified existing file"
+        assert "nothing was overwritten" in " ".join(received.err.split())
+    else:
+        assert not target.exists()
+        assert "1 known missing skipped" in " ".join(received.out.split())
+
+
+@respx.mock
+async def test_legacy_temporary_layout_is_not_accepted_by_filename_alone(tmp_path: Path) -> None:
+    config.downloader.use_bucket = False
+    a = {"id": "a", "name": "a.png", "path": "/fixture/a.png"}
+    b = {"id": "b", "name": "b.png", "path": "/fixture/b.png"}
+    legacy = Post.model_validate({**WORK, "attachments": [{**a, "path": None, "deferred": True}, b]})
+    (tmp_path / "post.json").write_text(legacy.model_dump_json(), encoding="utf-8")
+    attachments = tmp_path / "attachments"
+    attachments.mkdir()
+    (attachments / "1.png").write_bytes(b"B")
+    (attachments / "2.png").write_bytes(b"A")
+    file_root = "https://file.pawchive.pw/data/fixture"
+    respx.get(f"{file_root}/a.png").respond(206, content=b"A")
+    respx.get(f"{file_root}/b.png").respond(206, content=b"B")
+
+    jobs = await create_job_from_post(Post.model_validate({**WORK, "attachments": [a, b]}), tmp_path)
+    runner = JobRunner(job_list=jobs, progress=False)
+    assert await runner.start() == 2
+    assert {item.operation for item in runner.summary.failures} == {"temporary_file_conflict"}
+    assert (attachments / "1.png").read_bytes() == b"B"
+    assert (attachments / "2.png").read_bytes() == b"A"
 
 
 def make_downloader(path: Path, client: httpx.AsyncClient) -> TemporaryDownloader:

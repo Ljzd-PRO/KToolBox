@@ -12,7 +12,7 @@
 
 API requests never carry an account session. When configured, `downloader.session_key` is sent as the `session` cookie for ordinary file downloads only.
 
-KToolBox downloads available temporary files automatically using the link from the post details. You do not need to change the file host or path prefix. Temporary downloads go directly to Pawchive without the configured download reverse proxy, session cookie, or byte-range resume. If a file has expired, the task reports it and continues with the other files.
+KToolBox automatically downloads any temporary files that Pawchive still makes available, using links provided by Pawchive. You do not need to change the file host or path prefix. These transfers do not use the configured download reverse proxy, session cookie, or byte-range resume. KToolBox can refresh an unavailable link; if no usable link remains, the task reports the failure for that file and continues processing the others.
 
 ## Supported API scope
 
